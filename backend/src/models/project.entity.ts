@@ -4,6 +4,7 @@ import { DesignPhase } from './designPhase.entity';
 import { MaterialItem } from './materialItem.entity';
 import { BudgetItem } from './budgetItem.entity';
 import { ConstructionNode } from './constructionNode.entity';
+import { Quote } from './quote.entity';
 
 @Entity('renovation_projects')
 export class RenovationProject {
@@ -57,4 +58,7 @@ export class RenovationProject {
 
   @OneToMany(() => ConstructionNode, (node) => node.project)
   constructionNodes: ConstructionNode[];
+
+  @OneToMany(() => Quote, (quote) => quote.project)
+  quotes: Quote[];
 }

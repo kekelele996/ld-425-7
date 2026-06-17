@@ -6,7 +6,9 @@ import { ConstructionNode } from '../../models/constructionNode.entity';
 import { DesignPhase } from '../../models/designPhase.entity';
 import { MaterialItem } from '../../models/materialItem.entity';
 import { RenovationProject } from '../../models/project.entity';
-import { AcceptanceStatus, BudgetCategory, ConstructionPhase, DecorStyle, HouseType, PhaseStatus, ProjectStatus, PurchaseStatus } from '../../types/enums';
+import { Quote } from '../../models/quote.entity';
+import { QuoteItem } from '../../models/quoteItem.entity';
+import { AcceptanceStatus, BudgetCategory, ConstructionPhase, DecorStyle, HouseType, PhaseStatus, ProjectStatus, PurchaseStatus, QuoteStatus } from '../../types/enums';
 import { calculateMaterialTotal, calculateVariance } from '../../utils/budgetCalculator';
 
 @Injectable()
@@ -16,7 +18,9 @@ export class SeedService {
     @InjectRepository(DesignPhase) private readonly designRepo: Repository<DesignPhase>,
     @InjectRepository(MaterialItem) private readonly materialRepo: Repository<MaterialItem>,
     @InjectRepository(BudgetItem) private readonly budgetRepo: Repository<BudgetItem>,
-    @InjectRepository(ConstructionNode) private readonly constructionRepo: Repository<ConstructionNode>
+    @InjectRepository(ConstructionNode) private readonly constructionRepo: Repository<ConstructionNode>,
+    @InjectRepository(Quote) private readonly quoteRepo: Repository<Quote>,
+    @InjectRepository(QuoteItem) private readonly quoteItemRepo: Repository<QuoteItem>
   ) {}
 
   async ensureSeedData() {
@@ -59,5 +63,77 @@ export class SeedService {
       this.constructionRepo.create({ projectId: project.id, name: ConstructionPhase.Plumbing, plannedStartDate: '2026-05-09', plannedEndDate: '2026-05-24', actualStartDate: '2026-05-10', status: 'Delayed', acceptanceStatus: AcceptanceStatus.Pending, acceptancePhotoUrls: [], acceptanceNote: '等待水压测试。' }),
       this.constructionRepo.create({ projectId: project.id, name: ConstructionPhase.Carpentry, plannedStartDate: '2026-05-25', plannedEndDate: '2026-06-12', status: 'Pending', acceptanceStatus: AcceptanceStatus.Pending, acceptancePhotoUrls: [], acceptanceNote: '材料到场后开工。' })
     ]);
+
+    const designPhases = await this.designRepo.find({ where: { projectId: project.id }, order: { name: 'ASC' } });
+    if (designPhases.length > 0) {
+      const planPhase = designPhases[0];
+      const quoteItems = [
+        { category: BudgetCategory.Design, name: '方案设计费', description: '平面方案、效果图、施工图设计', quantity: 1, unitPrice: 32000, sortOrder: 1 },
+        { category: BudgetCategory.Material, name: '客厅木纹砖', description: '900x1800mm 蒙娜丽莎', quantity: 48, unitPrice: 218, sortOrder: 2 },
+        { category: BudgetCategory.Material, name: '哑光乳胶漆', description: '立邦 18L', quantity: 8, unitPrice: 560, sortOrder: 3 },
+        { category: BudgetCategory.Labor, name: '水电改造', description: '全屋水电点位改造', quantity: 118, unitPrice: 180, sortOrder: 4 },
+        { category: BudgetCategory.Labor, name: '瓦工施工', description: '贴砖、找平', quantity: 1, unitPrice: 28000, sortOrder: 5 },
+        { category: BudgetCategory.Furniture, name: '定制橱柜', description: '地柜+吊柜', quantity: 6.5, unitPrice: 2800, sortOrder: 6 }
+      ];
+
+      const items = quoteItems.map((item, idx) => {
+        const amount = Number((item.quantity * item.unitPrice).toFixed(2));
+        return this.quoteItemRepo.create({
+          category: item.category,
+          name: item.name,
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          amount,
+          sortOrder: item.sortOrder ?? idx
+        });
+      });
+
+      const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
+
+      await this.quoteRepo.save(
+        this.quoteRepo.create({
+          projectId: project.id,
+          designPhaseId: planPhase.id,
+          designerId: 'designer-001',
+          status: QuoteStatus.Confirmed,
+          version: 2,
+          totalAmount: Number(totalAmount.toFixed(2)),
+          remark: '方案设计阶段报价，已确认。',
+          ownerConfirmTime: new Date('2026-04-20'),
+          items
+        })
+      );
+
+      if (designPhases.length > 1) {
+        const constructionPhase = designPhases[1];
+        const v2Items = quoteItems.map((item, idx) => {
+          const amount = Number((item.quantity * item.unitPrice * 1.05).toFixed(2));
+          return this.quoteItemRepo.create({
+            category: item.category,
+            name: item.name,
+            description: item.description,
+            quantity: item.quantity,
+            unitPrice: Number((item.unitPrice * 1.05).toFixed(2)),
+            amount,
+            sortOrder: item.sortOrder ?? idx
+          });
+        });
+        const v2Total = v2Items.reduce((sum, item) => sum + item.amount, 0);
+
+        await this.quoteRepo.save(
+          this.quoteRepo.create({
+            projectId: project.id,
+            designPhaseId: constructionPhase.id,
+            designerId: 'designer-001',
+            status: QuoteStatus.Pending,
+            version: 1,
+            totalAmount: Number(v2Total.toFixed(2)),
+            remark: '施工图阶段报价，待确认。',
+            items: v2Items
+          })
+        );
+      }
+    }
   }
 }

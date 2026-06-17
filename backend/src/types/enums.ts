@@ -71,3 +71,10 @@ export enum AcceptanceStatus {
   Passed = 'Passed',
   Failed = 'Failed'
 }
+
+export enum QuoteStatus {
+  Draft = 'Draft',
+  Pending = 'Pending',
+  Confirmed = 'Confirmed',
+  Rejected = 'Rejected'
+}

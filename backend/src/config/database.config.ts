@@ -5,6 +5,8 @@ import { MaterialItem } from '../models/materialItem.entity';
 import { BudgetItem } from '../models/budgetItem.entity';
 import { ConstructionNode } from '../models/constructionNode.entity';
 import { AuditLog } from '../models/auditLog.entity';
+import { Quote } from '../models/quote.entity';
+import { QuoteItem } from '../models/quoteItem.entity';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'mysql',
@@ -13,7 +15,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   username: process.env.DB_USER ?? 'renovation',
   password: process.env.DB_PASSWORD ?? 'renovation123',
   database: process.env.DB_NAME ?? 'home_renovation',
-  entities: [RenovationProject, DesignPhase, MaterialItem, BudgetItem, ConstructionNode, AuditLog],
+  entities: [RenovationProject, DesignPhase, MaterialItem, BudgetItem, ConstructionNode, AuditLog, Quote, QuoteItem],
   synchronize: true,
   logging: false
 };

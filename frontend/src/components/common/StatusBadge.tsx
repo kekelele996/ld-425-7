@@ -10,7 +10,11 @@ const colorMap: Record<string, string> = {
   Failed: 'error',
   Ordered: 'processing',
   Delivered: 'success',
-  Installed: 'success'
+  Installed: 'success',
+  Draft: 'default',
+  Pending: 'processing',
+  Confirmed: 'success',
+  Rejected: 'error'
 };
 
 export function StatusBadge({ status }: { status: string }) {

@@ -48,3 +48,18 @@ export enum BudgetCategory {
   Appliance = 'Appliance',
   Other = 'Other'
 }
+
+export enum QuoteStatus {
+  Draft = 'Draft',
+  Pending = 'Pending',
+  Confirmed = 'Confirmed',
+  Rejected = 'Rejected'
+}
+
+export enum UserRole {
+  Admin = 'Admin',
+  Designer = 'Designer',
+  Contractor = 'Contractor',
+  Owner = 'Owner',
+  ProjectManager = 'ProjectManager'
+}
